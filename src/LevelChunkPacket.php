@@ -142,6 +142,9 @@ class LevelChunkPacket extends DataPacket implements ClientboundPacket{
 		if($protocolId < ProtocolInfo::PROTOCOL_1_18_10){
 			$this->subChunkCount = VarInt::readUnsignedInt($in);
 			$this->subChunkRequestLimit = null;
+
+			$this->cacheEnabled = CommonTypes::getBool($in);
+			$this->usedBlobHashes = $this->cacheEnabled ? $this->readBlobHashes($in) : [];
 		}elseif($protocolId >= ProtocolInfo::PROTOCOL_1_26_40){
 			$this->subChunkCount = VarInt::readUnsignedInt($in);
 			$this->subChunkRequestLimit = CommonTypes::readOptional($in, VarInt::readSignedInt(...));
@@ -201,6 +204,11 @@ class LevelChunkPacket extends DataPacket implements ClientboundPacket{
 
 		if($protocolId < ProtocolInfo::PROTOCOL_1_18_10){
 			VarInt::writeUnsignedInt($out, $this->subChunkCount);
+
+			CommonTypes::putBool($out, $this->cacheEnabled);
+			if($this->cacheEnabled){
+				$this->writeBlobHashes($out);
+			}
 		}elseif($protocolId >= ProtocolInfo::PROTOCOL_1_26_40){
 			VarInt::writeUnsignedInt($out, $this->subChunkCount);
 			CommonTypes::writeOptional($out, $this->subChunkRequestLimit, VarInt::writeSignedInt(...));
