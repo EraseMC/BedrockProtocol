@@ -21,6 +21,7 @@ use pocketmine\network\mcpe\protocol\types\DimensionIds;
 use pocketmine\network\mcpe\protocol\types\entity\IntMetadataProperty;
 use pocketmine\network\mcpe\protocol\types\entity\StringMetadataProperty;
 use pocketmine\network\mcpe\protocol\types\Experiments;
+use pocketmine\network\mcpe\protocol\types\resourcepacks\EditorPackType;
 use pocketmine\network\mcpe\protocol\types\GameMode;
 use pocketmine\network\mcpe\protocol\types\inventory\FullContainerName;
 use pocketmine\network\mcpe\protocol\types\inventory\ItemStack;
@@ -201,7 +202,7 @@ final class Legacy1_16PacketCodecTest extends TestCase{
 	}
 
 	public function testResourcePackStackExperimentalFlag() : void{
-		$packet = ResourcePackStackPacket::create([], [], false, "*", new Experiments([], false), false);
+		$packet = ResourcePackStackPacket::create([], [], false, "*", new Experiments([], false), EditorPackType::NONE);
 		$old = self::encode($packet, ProtocolInfo::PROTOCOL_1_16_20);
 		$new = self::encode($packet, ProtocolInfo::PROTOCOL_1_16_100);
 		self::assertSame(strlen($old) + 4, strlen($new)); //bool flag replaced by an empty experiment list and a bool

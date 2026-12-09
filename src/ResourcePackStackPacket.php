@@ -14,11 +14,13 @@ declare(strict_types=1);
 
 namespace pocketmine\network\mcpe\protocol;
 
+use pmmp\encoding\Byte;
 use pmmp\encoding\ByteBufferReader;
 use pmmp\encoding\ByteBufferWriter;
 use pmmp\encoding\VarInt;
 use pocketmine\network\mcpe\protocol\serializer\CommonTypes;
 use pocketmine\network\mcpe\protocol\types\Experiments;
+use pocketmine\network\mcpe\protocol\types\resourcepacks\EditorPackType;
 use pocketmine\network\mcpe\protocol\types\resourcepacks\ResourcePackStackEntry;
 use function count;
 
@@ -32,21 +34,22 @@ class ResourcePackStackPacket extends DataPacket implements ClientboundPacket{
 	public bool $mustAccept = false;
 	public string $baseGameVersion = ProtocolInfo::MINECRAFT_VERSION_NETWORK;
 	public Experiments $experiments;
-	public bool $useVanillaEditorPacks;
+	/** @see EditorPackType */
+	public int $editorPackTypes;
 
 	/**
 	 * @generate-create-func
 	 * @param ResourcePackStackEntry[] $resourcePackStack
 	 * @param ResourcePackStackEntry[] $behaviorPackStack
 	 */
-	public static function create(array $resourcePackStack, array $behaviorPackStack, bool $mustAccept, string $baseGameVersion, Experiments $experiments, bool $useVanillaEditorPacks) : self{
+	public static function create(array $resourcePackStack, array $behaviorPackStack, bool $mustAccept, string $baseGameVersion, Experiments $experiments, int $editorPackTypes) : self{
 		$result = new self;
 		$result->resourcePackStack = $resourcePackStack;
 		$result->behaviorPackStack = $behaviorPackStack;
 		$result->mustAccept = $mustAccept;
 		$result->baseGameVersion = $baseGameVersion;
 		$result->experiments = $experiments;
-		$result->useVanillaEditorPacks = $useVanillaEditorPacks;
+		$result->editorPackTypes = $editorPackTypes;
 		return $result;
 	}
 
@@ -59,10 +62,7 @@ class ResourcePackStackPacket extends DataPacket implements ClientboundPacket{
 			}
 		}
 
-		$resourcePackCount = VarInt::readUnsignedInt($in);
-		while($resourcePackCount-- > 0){
-			$this->resourcePackStack[] = ResourcePackStackEntry::read($in);
-		}
+		$this->resourcePackStack = CommonTypes::readList($in, ResourcePackStackEntry::read(...), ListSizeLimits::RESOURCE_PACK_STACK_ENTRIES);
 
 		$this->baseGameVersion = CommonTypes::getString($in);
 		if($protocolId >= ProtocolInfo::PROTOCOL_1_16_100){
@@ -70,8 +70,12 @@ class ResourcePackStackPacket extends DataPacket implements ClientboundPacket{
 		}else{
 			$this->experiments = new Experiments([], CommonTypes::getBool($in));
 		}
-		if($protocolId >= ProtocolInfo::PROTOCOL_1_20_80){
-			$this->useVanillaEditorPacks = CommonTypes::getBool($in);
+		if($protocolId >= ProtocolInfo::PROTOCOL_1_26_70){
+			$this->editorPackTypes = Byte::readUnsigned($in);
+		}elseif($protocolId >= ProtocolInfo::PROTOCOL_1_20_80){
+			$this->editorPackTypes = CommonTypes::getBool($in) ? EditorPackType::CORE : EditorPackType::NONE;
+		}else{
+			$this->editorPackTypes = EditorPackType::NONE;
 		}
 	}
 
@@ -95,8 +99,10 @@ class ResourcePackStackPacket extends DataPacket implements ClientboundPacket{
 		}else{
 			CommonTypes::putBool($out, false); //isExperimental
 		}
-		if($protocolId >= ProtocolInfo::PROTOCOL_1_20_80){
-			CommonTypes::putBool($out, $this->useVanillaEditorPacks);
+		if($protocolId >= ProtocolInfo::PROTOCOL_1_26_70){
+			Byte::writeUnsigned($out, $this->editorPackTypes);
+		}elseif($protocolId >= ProtocolInfo::PROTOCOL_1_20_80){
+			CommonTypes::putBool($out, ($this->editorPackTypes & EditorPackType::CORE) !== 0);
 		}
 	}
 

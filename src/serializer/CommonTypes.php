@@ -342,7 +342,8 @@ final class CommonTypes{
 			self::writeColor($out, $skin->getSkinColor());
 		}else{
 			self::putString($out, $skin->getArmSize()->value);
-			self::putString($out, self::legacyColorToString($skin->getSkinColor()));
+			$skinColor = $skin->getSkinColor();
+			self::putString($out, $skinColor->toARGB() === 0 ? "" : self::legacyColorToString($skinColor)); //older clients expect an empty string for no colour
 		}
 		self::legacyWriteListCount($out, $protocolId, count($skin->getPersonaPieces()));
 		foreach($skin->getPersonaPieces() as $piece){
@@ -1414,8 +1415,11 @@ final class CommonTypes{
 	 * @phpstan-return list<T>
 	 * @throws DataDecodeException
 	 */
-	public static function readList(ByteBufferReader $in, \Closure $reader) : array{
+	public static function readList(ByteBufferReader $in, \Closure $reader, ?int $maxCount = null) : array{
 		$count = VarInt::readUnsignedInt($in);
+		if($maxCount !== null && $count > $maxCount){
+			throw new PacketDecodeException("List count $count exceeds maximum $maxCount");
+		}
 		$result = [];
 		for($i = 0; $i < $count; ++$i){
 			$result[] = $reader($in);

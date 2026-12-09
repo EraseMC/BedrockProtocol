@@ -81,4 +81,5 @@ return [
 	'PROTOCOL_1_26_45' => ['protocolId' => 2169, 'accepted' => true],
 	'PROTOCOL_1_26_50' => ['protocolId' => 2193, 'accepted' => true],
 	'PROTOCOL_1_26_60' => ['protocolId' => 2225, 'accepted' => true],
+	'PROTOCOL_1_26_70' => ['protocolId' => 2259, 'accepted' => true],
 ];

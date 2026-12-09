@@ -21,6 +21,7 @@ use pocketmine\network\mcpe\protocol\serializer\CommonTypes;
 use pocketmine\network\mcpe\protocol\types\BlockPosition;
 use pocketmine\network\mcpe\protocol\types\command\CommandPermissions;
 use pocketmine\network\mcpe\protocol\types\CompressionAlgorithm;
+use pocketmine\network\mcpe\protocol\types\SCTPRecoveryProfile;
 use pocketmine\network\mcpe\protocol\types\entity\EntityMetadataFlags;
 use pocketmine\network\mcpe\protocol\types\entity\EntityMetadataProperties;
 use pocketmine\network\mcpe\protocol\types\entity\LongMetadataProperty;
@@ -76,7 +77,7 @@ final class Legacy1_19PacketCodecTest extends TestCase{
 	}
 
 	public function testNetworkSettingsAddsAlgorithmAndThrottlingIn1_19_30() : void{
-		$packet = NetworkSettingsPacket::create(512, CompressionAlgorithm::ZLIB, false, 5, 0.5);
+		$packet = NetworkSettingsPacket::create(512, CompressionAlgorithm::ZLIB, false, 5, 0.5, SCTPRecoveryProfile::CONSERVATIVE);
 
 		self::assertSame(hex2bin('8f010002'), self::encode($packet, ProtocolInfo::PROTOCOL_1_19_20));
 		self::assertSame(hex2bin('8f010002000000050000003f'), self::encode($packet, ProtocolInfo::PROTOCOL_1_19_30));
